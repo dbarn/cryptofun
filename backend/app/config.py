@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from dotenv import load_dotenv
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -27,6 +28,17 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./app.db"
     redis_url: str = "redis://localhost:6379/0"
+
+    push_provider: Literal["mock", "fcm"] = "mock"
+    firebase_credentials_path: str | None = None
+    firebase_credentials_json: str | None = None
+    firebase_project_id: str | None = None
+    daily_recommendations_notification_title: str = "Today's crypto recommendations"
+    daily_recommendations_notification_body: str = "Your personalized crypto insights are ready."
+    daily_recommendations_deep_link: str = "cryptofun://recommendations/daily"
+    push_max_retries: int = 3
+    push_retry_backoff_seconds: float = 2.0
+    push_retry_backoff_max_seconds: float = 60.0
 
     sentry_dsn: str | None = None
     release: str | None = None

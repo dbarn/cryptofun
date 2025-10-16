@@ -41,6 +41,41 @@ REDIS_HEALTH = Gauge(
     registry=registry,
 )
 
+PUSH_NOTIFICATIONS_ENQUEUED = Counter(
+    "backend_push_notifications_enqueued_total",
+    "Total push notifications queued for delivery",
+    labelnames=["provider", "platform", "notification_type"],
+    registry=registry,
+)
+
+PUSH_NOTIFICATIONS_SENT = Counter(
+    "backend_push_notifications_sent_total",
+    "Total push notifications successfully delivered",
+    labelnames=["provider", "platform", "notification_type"],
+    registry=registry,
+)
+
+PUSH_NOTIFICATIONS_FAILED = Counter(
+    "backend_push_notifications_failed_total",
+    "Total push notifications that failed to deliver",
+    labelnames=["provider", "platform", "notification_type"],
+    registry=registry,
+)
+
+PUSH_NOTIFICATION_RETRIES = Counter(
+    "backend_push_notifications_retried_total",
+    "Total push notification retry attempts",
+    labelnames=["provider", "platform", "notification_type"],
+    registry=registry,
+)
+
+PUSH_NOTIFICATION_LATENCY = Histogram(
+    "backend_push_notification_latency_seconds",
+    "Latency of push notification delivery attempts",
+    labelnames=["provider", "platform", "notification_type"],
+    registry=registry,
+)
+
 BUILD_INFO = Info(
     "backend_build_info",
     "Metadata about the running backend build",
@@ -70,3 +105,14 @@ def track_latency(method: str, route: str):
         raise
     finally:
         REQUEST_LATENCY.labels(method=method, route=route).observe(time.perf_counter() - start)
+
+
+@contextmanager
+def track_push_latency(provider: str, platform: str, notification_type: str):
+    start = time.perf_counter()
+    try:
+        yield
+    finally:
+        PUSH_NOTIFICATION_LATENCY.labels(provider=provider, platform=platform, notification_type=notification_type).observe(
+            time.perf_counter() - start
+        )
