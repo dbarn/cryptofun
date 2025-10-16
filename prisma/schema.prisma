@@ -1,0 +1,53 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Asset {
+  id          String             @id
+  symbol      String
+  name        String
+  providerId  String             @unique
+  metadata    Json?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  snapshots   OHLCVSnapshot[]
+  syncStates  ProviderSyncState[]
+}
+
+model OHLCVSnapshot {
+  id        String   @id @default(cuid())
+  assetId   String
+  timestamp DateTime
+  open      Decimal  @db.Decimal(28, 10)
+  high      Decimal  @db.Decimal(28, 10)
+  low       Decimal  @db.Decimal(28, 10)
+  close     Decimal  @db.Decimal(28, 10)
+  volume    Decimal  @db.Decimal(28, 10)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@unique([assetId, timestamp])
+  @@index([timestamp])
+  @@index([assetId, timestamp])
+}
+
+model ProviderSyncState {
+  id           String   @id @default(cuid())
+  assetId      String
+  provider     String
+  lastSyncedAt DateTime?
+  metadata     Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@unique([assetId, provider])
+}
