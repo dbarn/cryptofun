@@ -29,6 +29,7 @@ A Yarn workspaces-based monorepo that hosts the foundational code for backend, m
 - Environment loader powered by `dotenv` and `zod` schema validation.
 - Lightweight logger abstraction with log levels and contextual logging.
 - Application error helpers for consistent error creation and logging across packages.
+- AI agent request/response/error schemas to encourage consistent integrations across services.
 
 ## Tooling
 
@@ -80,6 +81,19 @@ The shared package exposes an `env` object and helper functions backed by `doten
    PORT=4000
    LOG_LEVEL=debug
    ```
+
+   AI agent orchestration is driven by additional environment variables (all optional with sensible defaults):
+   ```dotenv
+   AI_AGENT_DEFAULT=mock
+   AI_AGENT_PREFERENCE=mock,openai
+   AI_AGENT_MAX_RETRIES=1
+   AI_AGENT_RETRY_DELAY_MS=250
+   AI_AGENT_LOG_REQUESTS=true
+   AI_AGENT_LOG_RESPONSES=true
+   OPENAI_MODEL=gpt-4o-mini
+   # OPENAI_API_KEY=sk-...
+   # OPENAI_API_BASE_URL=https://api.openai.com/v1
+   ```
 3. Consume in code:
    ```ts
    import { env, loadEnv } from '@project/shared';
@@ -112,6 +126,21 @@ try {
   handleError(error, logger);
 }
 ```
+
+## AI agent orchestration
+
+The backend (`@project/backend`) centralises AI provider integrations under `src/ai`.
+
+- `packages/shared/src/ai.ts` defines the canonical request/response/error schemas that every agent consumes.
+- `AiModule` wires concrete providers (OpenAI + mock) and exposes the `AgentOrchestratorService` for dependency injection.
+- `AgentOrchestratorService` selects agents based on configuration, retries transient failures, and emits structured audit logs for each request/response.
+
+### Adding another agent
+
+1. Implement an `AiAgent` class inside `backend/src/ai/providers` that returns data shaped by the shared schemas and throws `AgentError` for failures.
+2. Register the new agent in `AiModule` (e.g. by extending the `AI_AGENT_REGISTRY` factory) so the orchestrator becomes aware of it.
+3. Extend the shared environment schema in `packages/shared/src/env.ts` if the provider needs new configuration.
+4. Document behaviour with unit tests (Vitest) to cover success paths, error handling, and orchestration-specific scenarios.
 
 ## Commit workflow
 

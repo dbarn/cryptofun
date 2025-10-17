@@ -1,0 +1,2 @@
+export const AI_AGENT_REGISTRY = 'AI_AGENT_REGISTRY';
+export const AI_AGENT_CONFIG = 'AI_AGENT_CONFIG';
